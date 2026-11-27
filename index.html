@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Maniax Data Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--navy:#072E43;--blue:#064C73;--orange:#EF8B1E;--green:#8BC400;--red:#DA291C;--ink:#212529;--muted:#6b7785;--line:#e3e8ee;--bg:#f4f6f8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Poppins,Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.hidden{display:none!important}
+header{background:linear-gradient(160deg,var(--navy),var(--blue));color:#fff;padding:18px 20px}
+.wrap{max-width:1200px;margin:0 auto}
+.brand{font-weight:800;letter-spacing:1px;font-size:12px;color:var(--green)}
+h1{font-size:22px;font-weight:800;margin-top:4px}
+h1 span{color:var(--orange)}
+.who{font-size:12px;color:#cfe0ea;margin-top:4px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.btn-o{background:var(--orange);color:#fff}.btn-l{background:rgba(255,255,255,.15);color:#fff}.btn-s{background:#e6eef4;color:var(--blue)}
+main{padding:18px 20px}
+.login{max-width:380px;margin:60px auto;background:#fff;border-radius:18px;padding:28px;box-shadow:0 2px 10px rgba(0,0,0,.08);text-align:center}
+.login h2{color:var(--navy);font-size:20px;margin-bottom:6px}
+.login p{font-size:13px;color:var(--muted);margin-bottom:18px}
+.pin{width:100%;font-size:28px;letter-spacing:10px;text-align:center;padding:12px;border:2px solid var(--line);border-radius:14px;font-family:inherit}
+.pin:focus{outline:none;border-color:var(--orange)}
+.msg{font-size:13px;margin-top:12px;min-height:18px}
+.err{color:var(--red)}.ok{color:#1e6b34}
+.bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:16px;background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.bar label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:4px}
+.bar input,.bar select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:14px}
+.banner{background:#fdecea;color:var(--red);border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+.note{background:#fff7ec;color:#8a4b00;border-radius:12px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);border-top:5px solid var(--orange)}
+.tile small{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tile b{display:block;font-size:24px;color:var(--navy);margin-top:4px}
+.tile span{font-size:12px;font-weight:600}
+.up{color:#1e6b34}.down{color:var(--red)}.flat{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px;margin-bottom:16px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h3{font-size:15px;color:var(--navy);margin-bottom:10px}
+.card canvas{max-height:300px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;color:var(--muted);padding:8px 6px;border-bottom:2px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px}
+.p-up{background:#eef7d9;color:#4d6d00}.p-down{background:#fdecea;color:var(--red)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--blue)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.scroll{overflow-x:auto}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}.tile b{font-size:20px}h1{font-size:19px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div>
+    <div class="brand">VIEW EMIRATES . AIR MANIAX . STREET MANIAX</div>
+    <h1>Maniax <span>Data Portal</span></h1>
+    <div class="who" id="who">Secure access</div>
+  </div>
+  <button class="btn btn-l hidden" id="logoutBtn" onclick="logout()">Log out</button>
+</div></header>
+
+<main><div class="wrap">
+  <div class="login" id="loginBox">
+    <h2>Enter your PIN</h2>
+    <p>6-digit personal PIN. Every login is recorded.</p>
+    <input class="pin" id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" onkeyup="if(event.key==='Enter')login()">
+    <button class="btn btn-o" style="width:100%;margin-top:14px" id="loginBtn" onclick="login()">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div id="banner" class="banner hidden"></div>
+    <div class="bar">
+      <div><label>From</label><input type="date" id="from"></div>
+      <div><label>To</label><input type="date" id="to"></div>
+      <div><label>Park</label><select id="park"><option value="">All parks</option></select></div>
+      <button class="btn btn-o" onclick="load()">Show</button>
+      <button class="btn btn-s" onclick="quick(7)">Last 7 days</button>
+      <button class="btn btn-s" onclick="quick(28)">Last 28 days</button>
+    </div>
+    <div id="empty" class="note hidden"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="tabs">
+      <button class="tab on" data-v="sales" onclick="view(this)">Daily sales</button>
+      <button class="tab" data-v="cafe" onclick="view(this)">Cafe</button>
+      <button class="tab" data-v="walkins" onclick="view(this)">Walk-ins</button>
+      <button class="tab" data-v="flags" onclick="view(this)">Unusual days</button>
+    </div>
+    <div id="v-sales" class="vw">
+      <div class="grid2">
+        <div class="card"><h3>Total sales per day (AED)</h3><canvas id="cSales"></canvas></div>
+        <div class="card"><h3>Sales by park, selected period vs last year (AED)</h3><canvas id="cParks"></canvas></div>
+      </div>
+      <div class="card scroll"><h3>Park summary</h3><table id="tPark"></table></div>
+    </div>
+    <div id="v-cafe" class="vw hidden">
+      <div class="grid2">
+        <div class="card"><h3>Cafe sales per day (AED)</h3><canvas id="cCafe"></canvas></div>
+        <div class="card"><h3>Cafe share of total sales by park (%)</h3><canvas id="cShare"></canvas></div>
+      </div>
+    </div>
+    <div id="v-walkins" class="vw hidden">
+      <div class="grid2">
+        <div class="card"><h3>Walk-ins per day</h3><canvas id="cWalk"></canvas></div>
+        <div class="card"><h3>Walk-ins by park, selected period vs last year</h3><canvas id="cWalkPark"></canvas></div>
+      </div>
+    </div>
+    <div id="v-flags" class="vw hidden">
+      <div class="card scroll"><h3 id="flagTitle">Unusual days</h3><table id="tFlags"></table></div>
+    </div>
+  </div>
+</div></main>
+<footer>Maniax Data Portal v1.0 . View Emirates Sports Club LLC . Data is confidential</footer>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxM7I3T7xhRevfJi9jD6i1wYb2ASppo018rXzhGgdCPGF6kLqnCx5sXKlb5kFzLXaBj/exec';
+var S = { token: null, name: '', level: '', allowed: [], data: null, charts: {} };
+var C = { navy: '#072E43', blue: '#064C73', orange: '#EF8B1E', green: '#8BC400', red: '#DA291C', grey: '#b9c3cd' };
+var PALETTE = ['#072E43', '#EF8B1E', '#8BC400', '#064C73', '#DA291C', '#7a5195', '#2a9d8f', '#e9c46a', '#6b7785'];
+
+function device() { return (navigator.userAgent || '').slice(0, 180); }
+
+function call(body) {
+  body.token = S.token;
+  body.device = device();
+  var waits = [0, 1500, 3000];
+  function attempt(i) {
+    return new Promise(function (res) { setTimeout(res, waits[i]); }).then(function () {
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); });
+    }).catch(function (err) {
+      if (i < waits.length - 1) return attempt(i + 1);
+      throw err;
+    });
+  }
+  return attempt(0);
+}
+
+function login() {
+  var pin = document.getElementById('pin').value.trim();
+  var msg = document.getElementById('loginMsg');
+  if (!/^\d{6}$/.test(pin)) { msg.className = 'msg err'; msg.textContent = 'Enter your 6-digit PIN.'; return; }
+  msg.className = 'msg'; msg.textContent = 'Checking...';
+  document.getElementById('loginBtn').disabled = true;
+  call({ action: 'login', pin: pin }).then(function (r) {
+    document.getElementById('loginBtn').disabled = false;
+    document.getElementById('pin').value = '';
+    if (!r.ok) { msg.className = 'msg err'; msg.textContent = r.error; return; }
+    S.token = r.token; S.name = r.name; S.level = r.level; S.allowed = r.allowed;
+    try { sessionStorage.setItem('mdp', JSON.stringify({ t: r.token, n: r.name, l: r.level, a: r.allowed })); } catch (e) {}
+    start();
+  }).catch(function () {
+    document.getElementById('loginBtn').disabled = false;
+    msg.className = 'msg err'; msg.textContent = 'Could not reach the server. Check your connection and try again.';
+  });
+}
+
+function logout() {
+  if (S.token) call({ action: 'logout' }).catch(function () {});
+  try { sessionStorage.removeItem('mdp'); } catch (e) {}
+  S.token = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('logoutBtn').classList.add('hidden');
+  document.getElementById('loginBox').classList.remove('hidden');
+  document.getElementById('who').textContent = 'Secure access';
+}
+
+function start() {
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+  document.getElementById('who').textContent = S.name + ' . ' + S.level + ' access';
+  quick(28);
+}
+
+function ymd(d) { return d.toISOString().slice(0, 10); }
+
+function quick(days) {
+  var to = new Date(Date.now() + 4 * 3600000 - 86400000);
+  var from = new Date(to.getTime() - (days - 1) * 86400000);
+  document.getElementById('to').value = ymd(to);
+  document.getElementById('from').value = ymd(from);
+  load();
+}
+
+function showBanner(t) { var b = document.getElementById('banner'); b.textContent = t; b.classList.remove('hidden'); }
+function hideBanner() { document.getElementById('banner').classList.add('hidden'); }
+
+function load() {
+  hideBanner();
+  call({ action: 'dashboard', from: document.getElementById('from').value, to: document.getElementById('to').value })
+    .then(function (r) {
+      if (!r.ok) {
+        if (r.expired) { logout(); var m = document.getElementById('loginMsg'); m.className = 'msg err'; m.textContent = r.error; return; }
+        showBanner(r.error); return;
+      }
+      S.data = r;
+      fillParks(r.parks);
+      render();
+    })
+    .catch(function () { showBanner('Could not load data after 3 attempts. Nothing shown is a zero; please try again.'); });
+}
+
+function fillParks(parks) {
+  var sel = document.getElementById('park');
+  if (sel.options.length > 1) return;
+  parks.forEach(function (p) { var o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.appendChild(o); });
+  sel.onchange = render;
+}
+
+function money(v) { return v === null || v === undefined ? '-' : 'AED ' + Math.round(v).toLocaleString('en-US'); }
+function int(v) { return v === null || v === undefined ? '-' : Math.round(v).toLocaleString('en-US'); }
+function pct(v) { return v === null || v === undefined || !isFinite(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; }
+function cls(v) { return v === null || !isFinite(v) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat'; }
+function sum(rows, k) { var t = 0, any = false; rows.forEach(function (r) { if (r[k] !== null && r[k] !== undefined) { t += r[k]; any = true; } }); return any ? t : null; }
+function change(a, b) { return a === null || b === null || !b ? null : (a - b) / b * 100; }
+
+function render() {
+  var d = S.data, park = document.getElementById('park').value;
+  var rows = d.rows.filter(function (r) { return !park || r.park === park; });
+  var ly = d.lastYear.filter(function (r) { return !park || r.park === park; });
+  var empty = document.getElementById('empty');
+  if (!d.latest) { empty.textContent = 'No Roller data has been imported yet. Files dropped in the Roller Drop folder appear here after the next import.'; empty.classList.remove('hidden'); }
+  else if (!rows.length) { empty.textContent = 'No data in this period. The latest day loaded is ' + d.latest + '.'; empty.classList.remove('hidden'); }
+  else empty.classList.add('hidden');
+
+  var ts = sum(rows, 'sales'), tl = sum(ly, 'sales'), cs = sum(rows, 'cafe'), cl = sum(ly, 'cafe'), ws = sum(rows, 'walkins'), wl = sum(ly, 'walkins');
+  var share = ts && cs !== null ? cs / ts * 100 : null;
+  var tiles = [
+    ['Total sales', money(ts), change(ts, tl)],
+    ['Cafe sales', money(cs), change(cs, cl)],
+    ['Cafe share', share === null ? '-' : share.toFixed(1) + '%', null],
+    ['Walk-in sales', money(sum(rows, 'walkinSales')), change(sum(rows, 'walkinSales'), sum(ly, 'walkinSales'))],
+    ['Walk-ins', int(ws), change(ws, wl)],
+    ['Unusual days', String(d.flags.filter(function (f) { return !park || f.park === park; }).length), null]
+  ];
+  document.getElementById('tiles').innerHTML = tiles.map(function (t) {
+    var sub = t[2] === null ? '<span class="flat">&nbsp;</span>' : '<span class="' + cls(t[2]) + '">' + pct(t[2]) + ' vs last year</span>';
+    return '<div class="tile"><small>' + t[0] + '</small><b>' + t[1] + '</b>' + sub + '</div>';
+  }).join('');
+
+  var dates = []; for (var x = d.from; x <= d.to; x = addDay(x, 1)) dates.push(x);
+  var parks = park ? [park] : d.parks.map(function (p) { return p.name; });
+  line('cSales', dates, parks, rows, 'sales');
+  line('cCafe', dates, parks, rows, 'cafe');
+  line('cWalk', dates, parks, rows, 'walkins');
+  bars('cParks', parks, rows, ly, 'sales');
+  bars('cWalkPark', parks, rows, ly, 'walkins');
+  shareChart(parks, rows);
+  parkTable(parks, rows, ly);
+  flagTable(park);
+}
+
+function addDay(s, n) { var p = s.split('-'); var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return dt.toISOString().slice(0, 10); }
+
+function chart(id, cfg) {
+  if (S.charts[id]) S.charts[id].destroy();
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: true, plugins: { legend: { labels: { font: { family: 'Poppins', size: 11 }, boxWidth: 12 } } } }, cfg.options || {});
+  S.charts[id] = new Chart(document.getElementById(id), cfg);
+}
+
+function line(id, dates, parks, rows, key) {
+  var sets = parks.map(function (p, i) {
+    return { label: p, borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length], tension: .25, pointRadius: 2, borderWidth: 2,
+      data: dates.map(function (dt) { var r = rows.filter(function (q) { return q.park === p && q.date === dt; })[0]; return r ? r[key] : null; }) };
+  });
+  chart(id, { type: 'line', data: { labels: dates.map(function (s) { return s.slice(5); }), datasets: sets }, options: { spanGaps: false, scales: { y: { beginAtZero: true } } } });
+}
+
+function bars(id, parks, rows, ly, key) {
+  chart(id, { type: 'bar', data: { labels: parks, datasets: [
+    { label: 'Selected period', backgroundColor: C.orange, borderRadius: 6, data: parks.map(function (p) { return sum(rows.filter(function (r) { return r.park === p; }), key); }) },
+    { label: 'Same period last year', backgroundColor: C.grey, borderRadius: 6, data: parks.map(function (p) { return sum(ly.filter(function (r) { return r.park === p; }), key); }) }
+  ] }, options: { scales: { y: { beginAtZero: true } } } });
+}
+
+function shareChart(parks, rows) {
+  chart('cShare', { type: 'bar', data: { labels: parks, datasets: [{ label: 'Cafe share %', backgroundColor: C.blue, borderRadius: 6,
+    data: parks.map(function (p) { var pr = rows.filter(function (r) { return r.park === p; }); var t = sum(pr, 'sales'), c = sum(pr, 'cafe'); return t && c !== null ? Math.round(c / t * 1000) / 10 : null; }) }] },
+    options: { scales: { y: { beginAtZero: true } } } });
+}
+
+function parkTable(parks, rows, ly) {
+  var h = '<tr><th>Park</th><th class="n">Sales</th><th class="n">vs last year</th><th class="n">Cafe</th><th class="n">Cafe share</th><th class="n">Walk-in sales</th><th class="n">Walk-ins</th><th class="n">vs last year</th></tr>';
+  parks.forEach(function (p) {
+    var pr = rows.filter(function (r) { return r.park === p; }), pl = ly.filter(function (r) { return r.park === p; });
+    var s = sum(pr, 'sales'), c = sum(pr, 'cafe'), w = sum(pr, 'walkins');
+    var cs = change(s, sum(pl, 'sales')), cw = change(w, sum(pl, 'walkins'));
+    h += '<tr><td>' + esc(p) + '</td><td class="n">' + money(s) + '</td><td class="n ' + cls(cs) + '">' + pct(cs) + '</td><td class="n">' + money(c) +
+      '</td><td class="n">' + (s && c !== null ? (c / s * 100).toFixed(1) + '%' : '-') + '</td><td class="n">' + money(sum(pr, 'walkinSales')) + '</td><td class="n">' + int(w) + '</td><td class="n ' + cls(cw) + '">' + pct(cw) + '</td></tr>';
+  });
+  document.getElementById('tPark').innerHTML = h;
+}
+
+function flagTable(park) {
+  var f = S.data.flags.filter(function (x) { return !park || x.park === park; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  document.getElementById('flagTitle').textContent = 'Unusual days (more than ' + S.data.threshold + '% away from last year or the 4-week average)';
+  if (!f.length) { document.getElementById('tFlags').innerHTML = '<tr><td>No unusual days in this period.</td></tr>'; return; }
+  var h = '<tr><th>Date</th><th>Park</th><th>Metric</th><th class="n">Value</th><th class="n">Last year</th><th class="n">vs last year</th><th class="n">4-week avg</th><th class="n">vs 4-week avg</th><th>Direction</th></tr>';
+  f.forEach(function (x) {
+    var m = x.metric === 'Walk-ins' ? int : money;
+    h += '<tr><td>' + x.date + '</td><td>' + esc(x.park) + '</td><td>' + esc(x.metric) + '</td><td class="n">' + m(x.value) + '</td><td class="n">' + m(x.lastYear) +
+      '</td><td class="n ' + cls(x.chLY) + '">' + pct(x.chLY) + '</td><td class="n">' + m(x.avg4) + '</td><td class="n ' + cls(x.ch4) + '">' + pct(x.ch4) +
+      '</td><td><span class="pill ' + (x.dir === 'Up' ? 'p-up' : 'p-down') + '">' + x.dir + '</span></td></tr>';
+  });
+  document.getElementById('tFlags').innerHTML = h;
+}
+
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+function view(btn) {
+  document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('on', b === btn); });
+  document.querySelectorAll('.vw').forEach(function (v) { v.classList.add('hidden'); });
+  document.getElementById('v-' + btn.getAttribute('data-v')).classList.remove('hidden');
+}
+
+(function () {
+  try {
+    var s = JSON.parse(sessionStorage.getItem('mdp') || 'null');
+    if (s && s.t) { S.token = s.t; S.name = s.n; S.level = s.l; S.allowed = s.a; start(); }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
