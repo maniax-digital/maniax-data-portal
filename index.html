@@ -39,6 +39,9 @@ main{padding:18px 20px}
 .tile small{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .tile b{display:block;font-size:24px;color:var(--navy);margin-top:4px}
 .tile span{font-size:12px;font-weight:600}
+.sec{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:1px;margin:4px 0 10px}
+.dtile{border-top-color:var(--blue)}
+.dtile em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:2px}
 .up{color:#1e6b34}.down{color:var(--red)}.flat{color:var(--muted)}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px;margin-bottom:16px}
 .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
@@ -80,15 +83,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
   <div id="app" class="hidden">
     <div id="banner" class="banner hidden"></div>
     <div class="bar">
-      <div><label>From</label><input type="date" id="from"></div>
-      <div><label>To</label><input type="date" id="to"></div>
+      <div><label>Period</label><select id="period" onchange="period(this.value)">
+        <option value="weekend">Last weekend</option>
+        <option value="d7" selected>Last 7 days</option>
+        <option value="m1">Last month</option>
+        <option value="m3">Last 3 months</option>
+        <option value="m6">Last 6 months</option>
+        <option value="y1">Last year</option>
+        <option value="y2">Last 2 years</option>
+        <option value="custom">Custom dates</option>
+      </select></div>
+      <div><label>From</label><input type="date" id="from" onchange="document.getElementById('period').value='custom'"></div>
+      <div><label>To</label><input type="date" id="to" onchange="document.getElementById('period').value='custom'"></div>
       <div><label>Park</label><select id="park"><option value="">All parks</option></select></div>
       <button class="btn btn-o" onclick="load()">Show</button>
-      <button class="btn btn-s" onclick="quick(7)">Last 7 days</button>
-      <button class="btn btn-s" onclick="quick(28)">Last 28 days</button>
     </div>
     <div id="empty" class="note hidden"></div>
     <div class="tiles" id="tiles"></div>
+    <div class="sec">Sales by division</div>
+    <div class="tiles" id="divTiles"></div>
     <div class="tabs">
       <button class="tab on" data-v="sales" onclick="view(this)">Daily sales</button>
       <button class="tab" data-v="cafe" onclick="view(this)">Cafe</button>
@@ -99,6 +112,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
       <div class="grid2">
         <div class="card"><h3>Total sales per day (AED)</h3><canvas id="cSales"></canvas></div>
         <div class="card"><h3>Sales by park, selected period vs last year (AED)</h3><canvas id="cParks"></canvas></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Sales by division per park, selected period (AED)</h3><canvas id="cDiv"></canvas></div>
       </div>
       <div class="card scroll"><h3>Park summary</h3><table id="tPark"></table></div>
     </div>
@@ -119,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     </div>
   </div>
 </div></main>
-<footer>Maniax Data Portal v1.0 . View Emirates Sports Club LLC . Data is confidential</footer>
+<footer>Maniax Data Portal v1.1 . View Emirates Sports Club LLC . Data is confidential</footer>
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxM7I3T7xhRevfJi9jD6i1wYb2ASppo018rXzhGgdCPGF6kLqnCx5sXKlb5kFzLXaBj/exec';
@@ -179,16 +195,35 @@ function start() {
   document.getElementById('app').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
   document.getElementById('who').textContent = S.name + ' . ' + S.level + ' access';
-  quick(28);
+  document.getElementById('period').value = 'd7';
+  period('d7');
 }
 
 function ymd(d) { return d.toISOString().slice(0, 10); }
 
-function quick(days) {
-  var to = new Date(Date.now() + 4 * 3600000 - 86400000);
-  var from = new Date(to.getTime() - (days - 1) * 86400000);
-  document.getElementById('to').value = ymd(to);
+// Periods end yesterday (Dubai time). Last weekend is the most recent Saturday and Sunday.
+// Month periods are calendar-based, the yearly ones step back 52 or 104 weeks so weekdays line up.
+function period(p) {
+  if (p === 'custom') return;
+  var y = new Date(Date.now() + 4 * 3600000 - 86400000);
+  y = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()));
+  var from, to = y;
+  if (p === 'weekend') {
+    var back = (y.getUTCDay() + 7) % 7;
+    to = new Date(y.getTime() - back * 86400000);
+    from = new Date(to.getTime() - 86400000);
+  } else if (p === 'd7') {
+    from = new Date(y.getTime() - 6 * 86400000);
+  } else if (p === 'm1' || p === 'm3' || p === 'm6') {
+    var n = p === 'm1' ? 1 : p === 'm3' ? 3 : 6;
+    from = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() - n, y.getUTCDate() + 1));
+  } else if (p === 'y1') {
+    from = new Date(y.getTime() - 363 * 86400000);
+  } else {
+    from = new Date(y.getTime() - 727 * 86400000);
+  }
   document.getElementById('from').value = ymd(from);
+  document.getElementById('to').value = ymd(to);
   load();
 }
 
@@ -247,6 +282,12 @@ function render() {
     var sub = t[2] === null ? '<span class="flat">&nbsp;</span>' : '<span class="' + cls(t[2]) + '">' + pct(t[2]) + ' vs last year</span>';
     return '<div class="tile"><small>' + t[0] + '</small><b>' + t[1] + '</b>' + sub + '</div>';
   }).join('');
+  document.getElementById('divTiles').innerHTML = DIVS.map(function (dv) {
+    var v = sum(rows, dv[1]), l = sum(ly, dv[1]), c = change(v, l);
+    var share = ts && v !== null ? (v / ts * 100).toFixed(1) + '% of total' : '&nbsp;';
+    var sub = c === null ? '<span class="flat">&nbsp;</span>' : '<span class="' + cls(c) + '">' + pct(c) + ' vs last year</span>';
+    return '<div class="tile dtile"><small>' + dv[0] + '</small><b>' + money(v) + '</b><em>' + share + '</em>' + sub + '</div>';
+  }).join('');
 
   var dates = []; for (var x = d.from; x <= d.to; x = addDay(x, 1)) dates.push(x);
   var parks = park ? [park] : d.parks.map(function (p) { return p.name; });
@@ -256,6 +297,7 @@ function render() {
   bars('cParks', parks, rows, ly, 'sales');
   bars('cWalkPark', parks, rows, ly, 'walkins');
   shareChart(parks, rows);
+  divChart(parks, rows);
   parkTable(parks, rows, ly);
   flagTable(park);
 }
@@ -270,7 +312,7 @@ function chart(id, cfg) {
 
 function line(id, dates, parks, rows, key) {
   var sets = parks.map(function (p, i) {
-    return { label: p, borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length], tension: .25, pointRadius: 2, borderWidth: 2,
+    return { label: p, borderColor: PALETTE[i % PALETTE.length], backgroundColor: PALETTE[i % PALETTE.length], tension: .25, pointRadius: dates.length > 60 ? 0 : 2, borderWidth: dates.length > 60 ? 1.5 : 2,
       data: dates.map(function (dt) { var r = rows.filter(function (q) { return q.park === p && q.date === dt; })[0]; return r ? r[key] : null; }) };
   });
   chart(id, { type: 'line', data: { labels: dates.map(function (s) { return s.slice(5); }), datasets: sets }, options: { spanGaps: false, scales: { y: { beginAtZero: true } } } });
@@ -281,6 +323,16 @@ function bars(id, parks, rows, ly, key) {
     { label: 'Selected period', backgroundColor: C.orange, borderRadius: 6, data: parks.map(function (p) { return sum(rows.filter(function (r) { return r.park === p; }), key); }) },
     { label: 'Same period last year', backgroundColor: C.grey, borderRadius: 6, data: parks.map(function (p) { return sum(ly.filter(function (r) { return r.park === p; }), key); }) }
   ] }, options: { scales: { y: { beginAtZero: true } } } });
+}
+
+var DIVS = [['Walk-ins', 'walkinSales'], ['Cafe', 'cafe'], ['Parties', 'parties'], ['Schools', 'schools'], ['Camps', 'camps'], ['Other', 'other']];
+var DIV_COLOURS = ['#EF8B1E', '#064C73', '#8BC400', '#072E43', '#2a9d8f', '#b9c3cd'];
+
+function divChart(parks, rows) {
+  chart('cDiv', { type: 'bar', data: { labels: parks, datasets: DIVS.map(function (dv, i) {
+    return { label: dv[0], backgroundColor: DIV_COLOURS[i], borderRadius: 4,
+      data: parks.map(function (p) { return sum(rows.filter(function (r) { return r.park === p; }), dv[1]); }) };
+  }) }, options: { scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
 }
 
 function shareChart(parks, rows) {
