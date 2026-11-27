@@ -111,7 +111,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     <div id="v-sales" class="vw">
       <div class="grid2">
         <div class="card"><h3>Total sales per day (AED)</h3><canvas id="cSales"></canvas></div>
-        <div class="card"><h3>Sales by park, selected period vs last year (AED)</h3><canvas id="cParks"></canvas></div>
+        <div class="card"><h3>Sales by park vs last year, like-for-like days (AED)</h3><canvas id="cParks"></canvas></div>
       </div>
       <div class="grid2">
         <div class="card"><h3>Sales by division per park, selected period (AED)</h3><canvas id="cDiv"></canvas></div>
@@ -127,7 +127,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     <div id="v-walkins" class="vw hidden">
       <div class="grid2">
         <div class="card"><h3>Walk-ins per day</h3><canvas id="cWalk"></canvas></div>
-        <div class="card"><h3>Walk-ins by park, selected period vs last year</h3><canvas id="cWalkPark"></canvas></div>
+        <div class="card"><h3>Walk-ins by park vs last year, like-for-like days</h3><canvas id="cWalkPark"></canvas></div>
       </div>
     </div>
     <div id="v-flags" class="vw hidden">
@@ -135,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     </div>
   </div>
 </div></main>
-<footer>Maniax Data Portal v1.1 . View Emirates Sports Club LLC . Data is confidential</footer>
+<footer>Maniax Data Portal v1.2 . View Emirates Sports Club LLC . Data is confidential</footer>
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxM7I3T7xhRevfJi9jD6i1wYb2ASppo018rXzhGgdCPGF6kLqnCx5sXKlb5kFzLXaBj/exec';
@@ -256,6 +256,30 @@ function money(v) { return v === null || v === undefined ? '-' : 'AED ' + Math.r
 function int(v) { return v === null || v === undefined ? '-' : Math.round(v).toLocaleString('en-US'); }
 function pct(v) { return v === null || v === undefined || !isFinite(v) ? '-' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; }
 function cls(v) { return v === null || !isFinite(v) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat'; }
+// Like-for-like: a day only counts in a "vs last year" figure when the same park has data
+// on the same weekday last year (364 days back). Period totals still show every day.
+function lfl(rows, ly, key) {
+  var idx = {};
+  // Long periods overlap their own last year, so look up last-year days in both lists.
+  ly.concat(rows).forEach(function (r) { if (r[key] !== null && r[key] !== undefined) idx[r.park + '|' + r.date] = r[key]; });
+  var cur = 0, prev = 0, days = {}, all = {}, any = false;
+  rows.forEach(function (r) {
+    if (r[key] === null || r[key] === undefined) return;
+    all[r.date] = true;
+    var p = idx[r.park + '|' + addDay(r.date, -364)];
+    if (p === undefined) return;
+    cur += r[key]; prev += p; days[r.date] = true; any = true;
+  });
+  var n = Object.keys(days).length, m = Object.keys(all).length;
+  return { ch: any && prev ? (cur - prev) / prev * 100 : null, n: n, m: m, cur: any ? cur : null, prev: any ? prev : null };
+}
+
+function lflText(x) {
+  if (!x.n) return '<span class="flat">No last-year data for these dates</span>';
+  var cover = x.n < x.m ? ' (' + x.n + ' of ' + x.m + ' days)' : '';
+  return '<span class="' + cls(x.ch) + '">' + pct(x.ch) + ' vs last year' + cover + '</span>';
+}
+
 function sum(rows, k) { var t = 0, any = false; rows.forEach(function (r) { if (r[k] !== null && r[k] !== undefined) { t += r[k]; any = true; } }); return any ? t : null; }
 function change(a, b) { return a === null || b === null || !b ? null : (a - b) / b * 100; }
 
@@ -271,22 +295,21 @@ function render() {
   var ts = sum(rows, 'sales'), tl = sum(ly, 'sales'), cs = sum(rows, 'cafe'), cl = sum(ly, 'cafe'), ws = sum(rows, 'walkins'), wl = sum(ly, 'walkins');
   var share = ts && cs !== null ? cs / ts * 100 : null;
   var tiles = [
-    ['Total sales', money(ts), change(ts, tl)],
-    ['Cafe sales', money(cs), change(cs, cl)],
+    ['Total sales', money(ts), lfl(rows, ly, 'sales')],
+    ['Cafe sales', money(cs), lfl(rows, ly, 'cafe')],
     ['Cafe share', share === null ? '-' : share.toFixed(1) + '%', null],
-    ['Walk-in sales', money(sum(rows, 'walkinSales')), change(sum(rows, 'walkinSales'), sum(ly, 'walkinSales'))],
-    ['Walk-ins', int(ws), change(ws, wl)],
+    ['Walk-in sales', money(sum(rows, 'walkinSales')), lfl(rows, ly, 'walkinSales')],
+    ['Walk-ins', int(ws), lfl(rows, ly, 'walkins')],
     ['Unusual days', String(d.flags.filter(function (f) { return !park || f.park === park; }).length), null]
   ];
   document.getElementById('tiles').innerHTML = tiles.map(function (t) {
-    var sub = t[2] === null ? '<span class="flat">&nbsp;</span>' : '<span class="' + cls(t[2]) + '">' + pct(t[2]) + ' vs last year</span>';
+    var sub = t[2] === null ? '<span class="flat">&nbsp;</span>' : lflText(t[2]);
     return '<div class="tile"><small>' + t[0] + '</small><b>' + t[1] + '</b>' + sub + '</div>';
   }).join('');
   document.getElementById('divTiles').innerHTML = DIVS.map(function (dv) {
-    var v = sum(rows, dv[1]), l = sum(ly, dv[1]), c = change(v, l);
+    var v = sum(rows, dv[1]);
     var share = ts && v !== null ? (v / ts * 100).toFixed(1) + '% of total' : '&nbsp;';
-    var sub = c === null ? '<span class="flat">&nbsp;</span>' : '<span class="' + cls(c) + '">' + pct(c) + ' vs last year</span>';
-    return '<div class="tile dtile"><small>' + dv[0] + '</small><b>' + money(v) + '</b><em>' + share + '</em>' + sub + '</div>';
+    return '<div class="tile dtile"><small>' + dv[0] + '</small><b>' + money(v) + '</b><em>' + share + '</em>' + lflText(lfl(rows, ly, dv[1])) + '</div>';
   }).join('');
 
   var dates = []; for (var x = d.from; x <= d.to; x = addDay(x, 1)) dates.push(x);
@@ -319,9 +342,10 @@ function line(id, dates, parks, rows, key) {
 }
 
 function bars(id, parks, rows, ly, key) {
+  var x = parks.map(function (p) { return lfl(rows.filter(function (r) { return r.park === p; }), ly.filter(function (r) { return r.park === p; }), key); });
   chart(id, { type: 'bar', data: { labels: parks, datasets: [
-    { label: 'Selected period', backgroundColor: C.orange, borderRadius: 6, data: parks.map(function (p) { return sum(rows.filter(function (r) { return r.park === p; }), key); }) },
-    { label: 'Same period last year', backgroundColor: C.grey, borderRadius: 6, data: parks.map(function (p) { return sum(ly.filter(function (r) { return r.park === p; }), key); }) }
+    { label: 'This year (days with last-year data)', backgroundColor: C.orange, borderRadius: 6, data: x.map(function (v) { return v.cur; }) },
+    { label: 'Same days last year', backgroundColor: C.grey, borderRadius: 6, data: x.map(function (v) { return v.prev; }) }
   ] }, options: { scales: { y: { beginAtZero: true } } } });
 }
 
@@ -346,7 +370,7 @@ function parkTable(parks, rows, ly) {
   parks.forEach(function (p) {
     var pr = rows.filter(function (r) { return r.park === p; }), pl = ly.filter(function (r) { return r.park === p; });
     var s = sum(pr, 'sales'), c = sum(pr, 'cafe'), w = sum(pr, 'walkins');
-    var cs = change(s, sum(pl, 'sales')), cw = change(w, sum(pl, 'walkins'));
+    var cs = lfl(pr, pl, 'sales').ch, cw = lfl(pr, pl, 'walkins').ch;
     h += '<tr><td>' + esc(p) + '</td><td class="n">' + money(s) + '</td><td class="n ' + cls(cs) + '">' + pct(cs) + '</td><td class="n">' + money(c) +
       '</td><td class="n">' + (s && c !== null ? (c / s * 100).toFixed(1) + '%' : '-') + '</td><td class="n">' + money(sum(pr, 'walkinSales')) + '</td><td class="n">' + int(w) + '</td><td class="n ' + cls(cw) + '">' + pct(cw) + '</td></tr>';
   });
