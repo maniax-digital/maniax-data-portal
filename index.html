@@ -135,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     </div>
   </div>
 </div></main>
-<footer>Maniax Data Portal v1.3 . View Emirates Sports Club LLC . Data is confidential</footer>
+<footer>Maniax Data Portal v1.6 . View Emirates Sports Club LLC . Data is confidential</footer>
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxM7I3T7xhRevfJi9jD6i1wYb2ASppo018rXzhGgdCPGF6kLqnCx5sXKlb5kFzLXaBj/exec';
@@ -310,7 +310,13 @@ function render() {
     var v = sum(rows, dv[1]);
     var share = ts && v !== null ? (v / ts * 100).toFixed(1) + '% of total' : '&nbsp;';
     return '<div class="tile dtile"><small>' + dv[0] + '</small><b>' + money(v) + '</b><em>' + share + '</em>' + lflText(lfl(rows, ly, dv[1])) + '</div>';
-  }).join('');
+  }).join('') + (function () {
+    // Party food is already inside Cafe; shown on its own against party sales.
+    var pf = sum(rows, 'partyFood'), ps = sum(rows, 'parties');
+    if (pf === null) return '';
+    var note = ps ? 'In Cafe . ' + (pf / ps * 100).toFixed(1) + '% of party sales' : 'In Cafe';
+    return '<div class="tile dtile"><small>Party food</small><b>' + money(pf) + '</b><em>' + note + '</em>' + lflText(lfl(rows, ly, 'partyFood')) + '</div>';
+  })();
 
   var dates = []; for (var x = d.from; x <= d.to; x = addDay(x, 1)) dates.push(x);
   var parks = park ? [park] : d.parks.map(function (p) { return p.name; });
