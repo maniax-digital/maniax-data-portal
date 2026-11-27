@@ -135,7 +135,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
     </div>
   </div>
 </div></main>
-<footer>Maniax Data Portal v1.2 . View Emirates Sports Club LLC . Data is confidential</footer>
+<footer>Maniax Data Portal v1.3 . View Emirates Sports Club LLC . Data is confidential</footer>
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbxM7I3T7xhRevfJi9jD6i1wYb2ASppo018rXzhGgdCPGF6kLqnCx5sXKlb5kFzLXaBj/exec';
@@ -379,7 +379,7 @@ function parkTable(parks, rows, ly) {
 
 function flagTable(park) {
   var f = S.data.flags.filter(function (x) { return !park || x.park === park; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
-  document.getElementById('flagTitle').textContent = 'Unusual days (more than ' + S.data.threshold + '% away from last year or the 4-week average)';
+  document.getElementById('flagTitle').textContent = 'Unusual days: total sales more than ' + S.data.threshold + '% away from both the same weekday last year and the 4-week average';
   if (!f.length) { document.getElementById('tFlags').innerHTML = '<tr><td>No unusual days in this period.</td></tr>'; return; }
   var h = '<tr><th>Date</th><th>Park</th><th>Metric</th><th class="n">Value</th><th class="n">Last year</th><th class="n">vs last year</th><th class="n">4-week avg</th><th class="n">vs 4-week avg</th><th>Direction</th></tr>';
   f.forEach(function (x) {
